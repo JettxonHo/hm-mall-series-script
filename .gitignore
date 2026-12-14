@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.zip
+*.docx
+*.xlsx
+!skills/hm-mall-series-script/assets/HM MALL 商品系列資料表.xlsx
+!skills/hm-mall-series-script/assets/HM MALL 瓷器系列資料表.xlsx
+intake.json
+plan.json
+storyboard.json

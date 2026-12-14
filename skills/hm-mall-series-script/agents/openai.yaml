@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM MALL 系列视频脚本"
+  short_description: "根据企业资料和必讲重点，生成系列图文脚本、竞品分析及灵画资料"
+  default_prompt: "使用 $hm-mall-series-script 根据这份 Excel 按企业重点和适用范围生成系列视频脚本，交付图文 Word、交互网页版及九项独立制作资料。"
