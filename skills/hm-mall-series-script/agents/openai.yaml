@@ -1,4 +1,4 @@
 interface:
-  display_name: "HM MALL 系列视频脚本"
-  short_description: "根据企业资料和必讲重点，生成系列图文脚本、竞品分析及灵画资料"
-  default_prompt: "使用 $hm-mall-series-script 根据这份 Excel 按企业重点和适用范围生成系列视频脚本，交付图文 Word、交互网页版及九项独立制作资料。"
+  display_name: "HM MALL 系列视频脚本与故事板"
+  short_description: "制作跨行业图文脚本、故事板与角色图，核对产品依据及每 30 秒的知识点"
+  default_prompt: "使用 $hm-mall-series-script，按企业表和已选模板制作 200 秒系列脚本、故事板与角色图。讲清来源、构成、做法、优点和同类比较，每 30 秒标出一个有依据的 infoAI 知识点。未选讲法先问我，包括所有未露脸的具体人物。另整理同版脚本、Storyboard 和资产图，交由团队送品牌方审批，获批后才可制作。"

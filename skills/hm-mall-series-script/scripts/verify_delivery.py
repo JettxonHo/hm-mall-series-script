@@ -11,6 +11,7 @@ from intake import extract
 from package import export,require,review
 from brief import match_points
 from delivery import item_paths
+from infoai import learning_summary
 
 
 def compare_document(left,right):
@@ -22,7 +23,7 @@ def compare_document(left,right):
                 and all(a.read(k)==b.read(k) for k in essential(a)))
 
 
-def verify(workbook,folder,archive=None):
+def verify(workbook,folder,archive=None,*,require_brand_evidence=False):
     source=extract(workbook)
     folder=folder.resolve()
     current=folder/'storyboard.json'
@@ -63,7 +64,12 @@ def verify(workbook,folder,archive=None):
                     for rel in names:
                         if (folder/rel).read_bytes()!=z.read(rel.as_posix()):issues.append('壓縮檔內容有差異　'+str(rel))
         require(not issues,'\n'.join(issues))
-    return {'brand':plan['brand'],'series':plan['series'],'products':len(source['products']),
+    summary=learning_summary(plan)
+    if require_brand_evidence and summary['internal_only']:
+        reasons=summary['brand_evidence_gaps'][:]
+        if plan.get('internal_only'):reasons.append('原表限內部使用')
+        raise ValueError('僅可內部核對，正式送審仍需處理　'+'、'.join(reasons))
+    return {'infoAI':summary,'brand':plan['brand'],'series':plan['series'],'products':len(source['products']),
             'shots':len(plan['shots']),'seconds':plan['duration_seconds'],'items':len(item_paths()),
             'located':sum(bool(row['placements']) for row in plan.get('brief_trace',[])),
             'mandatory':sum(row['priority']=='必須介紹' for row in plan.get('brief_trace',[])),
@@ -76,6 +82,7 @@ if __name__=='__main__':
     ap.add_argument('workbook',type=Path)
     ap.add_argument('folder',type=Path)
     ap.add_argument('--zip',dest='archive',type=Path)
+    ap.add_argument('--require-brand-evidence',action='store_true',help='正式送審前另查品牌專屬依據和原表限用聲明')
     args=ap.parse_args()
     try:
         print(json.dumps(verify(**vars(args)),ensure_ascii=False,indent=2))

@@ -9,6 +9,7 @@ from view import render
 from items import render_items
 from delivery import item_paths, check_files, narrative
 from changes import source_state, voice_density
+from infoai import validate_infoai, learning_by_shot, learning_lines, restricted_to_internal
 from needs import asset_action, changed_input
 from brief import match_points, brief_summary
 from brief import editorial_instruction
@@ -191,15 +192,19 @@ def review(source, plan):
     require(end==200,'Script must end at 03:20')
     require(plan['comparison']['asset'] in compared, "Comparison segment missing external reference")
     require(not skus or compared.intersection(asset_refs), "Comparison segment missing our product")
+    notes=validate_infoai(plan,source)
+    if restricted_to_internal(source):
+        notes.append('企業資料只供內部核對，獲准對外使用後才可送審。')
     reads=sum(r.get('read_seconds') is not None for r in shots)
     total=len(shots)
     note=f'已登記 {reads}/{total} 鏡試讀時間。' if reads else '未錄音或試讀，秒數為腳本預算。'
     return [f'時間碼連續，共 {total} 鏡。溯源 60 秒、優點 80 秒、對比 60 秒，合計 200 秒。',
             (f'本片涵蓋 {len(skus)} 個貨號。各鏡素材編號及資料位置已對應。' if source.get('excluded') else f'全表 {len(skus)} 個貨號共用本稿。各鏡素材編號及資料位置已對應。') if skus else '按系列資料撰寫，未附逐款貨號。',
+            *notes,
             note+'字量僅提示節奏，不等於實際語速。',
             '對照品　'+plan['comparison']['other']+'。已記錄來源與查閱日期 '+plan['comparison']['checked']+'。',
             *[w for w in source.get('warnings',[]) if not w.startswith('企業表未指定對照品')],*flags,*plan.get('review',[]),
-            '自動檢查只涵蓋結構、引用及時間分配。產品事實、圖像權限和對比條件需由負責人確認。']
+            '已檢查三段內容標記、知識點時序、原句與引用對應。產品事實、圖像權限和對比條件需由負責人確認。']
 
 def pictures_for(plan, root):
     images={}
@@ -233,12 +238,13 @@ def word_name(plan):
 def export(source,plan,out,root=None,archive=None):
     audit=review(source,plan)
     # Export approved plan fields only. A raw intake object may contain personal contacts.
-    safe_keys={'source','brand','series','coverage','title','intro','language','analysis','comparison','review',
+    safe_keys={'script_type','template_selection','cast_index','source','brand','series','coverage','title','intro','language','analysis','comparison','review',
                'fact_checks','assets','cover_assets','shots','sources','omissions','requirements'}
     if plan.get("legacy_origin") or ("audit" in plan and not plan.get("source_state")):
         plan={**plan,"legacy_origin":True}
         safe_keys.add("legacy_origin")
     plan={**{k:v for k,v in plan.items() if k in safe_keys},
+          "internal_only":restricted_to_internal(source),
           "brief_trace":match_points(source,plan),"source_state":source_state(source)}
     pictures=pictures_for(plan,root)
     from word_export import render_word
@@ -257,11 +263,13 @@ def export(source,plan,out,root=None,archive=None):
         audit.insert(3,f'引用 {len(selected)} 項素材，對應 {len(pictures)} 張參考圖，其中 {image_count} 項附有本系列貨號。{pictured}/{len(plan["shots"])} 鏡有參考圖。')
     lines=[plan['title'],plan['language']+'　｜　03:20','']
     last=None
+    learn=learning_by_shot(plan)
     for s in plan['shots']:
         if s['section']!=last:
             last=s['section']
             lines+=['【'+last+'】','']
         lines+=[s['id']+'　'+clock(s['start'])+'–'+clock(s['end']),
+            *learning_lines(learn[s['id']]),
             '畫面　'+s['visual'],'參考　'+'、'.join(s['assets']),
             '圖片提示　'+s['image_prompt'],'影片提示　'+s['video_prompt'],
             '旁白　'+s['vo'],'']

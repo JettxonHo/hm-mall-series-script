@@ -1,5 +1,6 @@
 """Nine reusable series deliverables. No remote access or media generation."""
 from pathlib import Path
+from infoai import learning_by_shot, learning_lines
 from html import unescape
 import io
 import json
@@ -25,12 +26,14 @@ def narrative(plan):
     intro = [plan['title'], f"{plan['brand']}　{plan['series']}", f"{plan['language']}　{len(plan['shots'])} 鏡　03:20"]
     if plan.get('intro'):
         intro.extend(['',plan['intro']])
+    learn=learning_by_shot(plan)
     section=None
     for shot in plan['shots']:
         if shot['section']!=section:
             section=shot['section']
             intro.extend(['','【'+section+'】'])
         intro.extend(['',f"{_time(shot['start'])}–{_time(shot['end'])}　{shot['id']}　{shot.get('title','')}".rstrip(),
+                      *learning_lines(learn[shot['id']]),
                       '畫面　'+shot['visual'], '旁白　'+shot['vo']])
     return '\n'.join(intro)+'\n'
 
@@ -63,6 +66,13 @@ def check_files(files, plan, document):
             val=s[key].strip()
             check(all(val in body for body in (*values,web)),s['id']+' '+key)
             check(''.join(val.split()) in text,s['id']+' Word '+key)
+    for sid, points in learning_by_shot(plan).items():
+        for lesson in points:
+            tm,topic=_time(lesson['at']),lesson['topic']
+            for content, key in ((parts[2],'script'), (shot_list,'shot table'),
+                                 (web,'preview'), (unescape(parts[9]),'audit')):
+                check(tm in content and topic in content, f'{sid} infoAI {key}')
+            check(tm in text and ''.join(topic.split()) in text, sid+' Word infoAI')
     for a in plan['assets']:
         if a.get('file'):
             check(Path('參考圖')/a['file'] in files,'material '+a['id'])

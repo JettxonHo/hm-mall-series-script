@@ -6,6 +6,7 @@ caller owns the data loading step and may pass trusted local image data URLs in
 """
 
 from __future__ import annotations
+from infoai import learning_by_shot
 from brief import trace_html
 
 import html
@@ -197,6 +198,16 @@ h1 {
 .shot-section-label { color: var(--ink); font-size: .82rem; font-weight: 600; }
 .shot-time { color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .shot-copy { margin-left: auto; flex-shrink: 0; }
+.info-badges { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+.info-badge { display:inline-flex; max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere; align-items:baseline; gap:6px; padding:4px 9px; border-radius:99px; background:#f5eadb; color:var(--gold); font-size:.73rem; font-weight:700; line-height:1.35; }
+.info-badge time { font-variant-numeric:tabular-nums; }
+.info-lessons { margin:8px 0 0; padding:9px 11px; border-left:3px solid var(--gold); background:#f8f4ec; color:#48574e; font-size:.83rem; line-height:1.55; }
+.knowledge-index { margin:18px 0 4px; padding:13px 15px; border:1px solid #d9c8ad; border-radius:7px; background:#fbf5e9; }
+.knowledge-index h3 { margin:0 0 8px; color:var(--ink); font-size:1rem; }
+.knowledge-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:7px 16px; }
+.knowledge-grid a { display:flex; flex-wrap:wrap;overflow-wrap:anywhere; gap:8px; align-items:baseline; color:var(--ink); font-size:.82rem; text-decoration:none; }
+.knowledge-grid a:hover { text-decoration:underline; text-underline-offset:3px; }
+.knowledge-grid time { color:var(--gold); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .av-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
 .av-cell { min-width: 0; padding: 17px 18px 16px; }
 .av-cell + .av-cell { border-left: 1px solid var(--line); }
@@ -385,6 +396,21 @@ def _records(value: Any) -> list[Mapping[str, Any]]:
     return []
 
 
+def _info_badges(infos: Sequence[Mapping[str, Any]], shot_index: int) -> tuple[str, str]:
+    badges = []
+    lessons = []
+    for item in infos:
+        if item.get("at") is None:
+            continue
+        label = item.get("topic") or "知識點"
+        badges.append(f'<a class="info-badge" href="#shot-{shot_index + 1}"><time>{_esc(_clock(item["at"]))}</time><span>infoAI 知識點 {item["number"]:02d}</span><b>{_esc(label)}</b></a>')
+        if item.get("lesson"):
+            lessons.append(f'<span>{_esc(item["lesson"])}</span>')
+    badge_html = '<div class="info-badges" aria-label="infoAI 知識點">' + "".join(badges) + "</div>" if badges else ""
+    lesson_html = '<div class="info-lessons" aria-label="知識點摘要">' + "<br>".join(lessons) + "</div>" if lessons else ""
+    return badge_html, lesson_html
+
+
 def _number(value: Any) -> float | None:
     try:
         if value is None or isinstance(value, bool) or _text(value) == "":
@@ -517,6 +543,8 @@ def render(data: Mapping[str, Any] | None, audit: Sequence[Any] | None, pictures
     copy_payload: dict[str, str] = {}
     rendered_shots: dict[str, list[str]] = {part_id: [] for part_id, _, _, _ in _PARTS}
     other_shots: list[str] = []
+    by_shot = learning_by_shot({"shots": shots})
+    knowledge_items = []
 
     for index, shot in enumerate(shots):
         shot_id = _text(shot.get("id")) or f"{index + 1:02d}"
@@ -530,6 +558,10 @@ def render(data: Mapping[str, Any] | None, audit: Sequence[Any] | None, pictures
         image_prompt = _text(shot.get("image_prompt"))
         video_prompt = _text(shot.get("video_prompt"))
         ids = _asset_ids(shot)
+        infos = by_shot[shot_id]
+        for info in infos:
+            if info.get("at") is not None:
+                knowledge_items.append((info["at"], index + 1, shot_id, info.get("topic") or "知識點", info.get("lesson") or ""))
 
         if vo:
             narration_parts.append(vo)
@@ -582,6 +614,7 @@ def render(data: Mapping[str, Any] | None, audit: Sequence[Any] | None, pictures
         visual_html = _esc(visual) if visual else '<span class="muted">—</span>'
         vo_html = _esc(vo) if vo else '<span class="muted">—</span>'
         brief=_text(shot.get('title'))
+        info_badges, info_lessons = _info_badges(infos, index)
         shot_html = (
             f'<article class="shot" id="{_esc(anchor_id)}">'
             '<header class="shot-head">'
@@ -592,6 +625,7 @@ def render(data: Mapping[str, Any] | None, audit: Sequence[Any] | None, pictures
             '</div>'
             f'<button class="copy-button shot-copy" type="button" data-copy-key="shot-{index}">複製本鏡</button>'
             '</header>'
+            f'{info_badges}{info_lessons}'
             '<div class="av-grid">'
             '<section class="av-cell"><p class="eyebrow">畫面</p>'
             f'<p class="visual-copy">{visual_html}</p>{chip_html}{thumb_html}</section>'
@@ -707,6 +741,16 @@ def render(data: Mapping[str, Any] | None, audit: Sequence[Any] | None, pictures
         + '</div><div class="timeline-ticks"><span>00:00</span><span>01:00</span><span>02:20</span><span>03:20</span></div>'
     )
 
+    knowledge_items.sort(key=lambda item: (item[0], item[1], item[2]))
+    knowledge_index = ""
+    if knowledge_items:
+        cards = "".join(
+            f'<a href="#shot-{shot_index}"><time>{_esc(_clock(at))}</time><span>鏡 {_esc(real_id)}</span><b>{_esc(topic)}</b>'
+            '</a>'
+            for at, shot_index, real_id, topic, lesson in knowledge_items
+        )
+        knowledge_index = '<section class="knowledge-index" aria-label="infoAI 知識點索引"><h3>infoAI 知識點索引</h3><div class="knowledge-grid">' + cards + '</div></section>'
+
     return (
         '<!doctype html><html lang="zh-Hant-HK"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -726,7 +770,7 @@ def render(data: Mapping[str, Any] | None, audit: Sequence[Any] | None, pictures
         '<section class="timeline-wrap" aria-labelledby="timeline-title"><div class="timeline-head">'
         '<div><h2 class="timeline-title" id="timeline-title">分段時間</h2></div>'
         '<p class="timeline-note">60 / 80 / 60 秒</p></div>'
-        + timeline
+        + timeline + knowledge_index
         + '</section>'
         '<section id="script" aria-label="完整分鏡腳本">'
         + "".join(sections)

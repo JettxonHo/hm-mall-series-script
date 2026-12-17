@@ -11,6 +11,7 @@ therefore convenient for callers that already write the other package files.
 """
 
 from __future__ import annotations
+from infoai import learning_by_shot
 from needs import asset_action
 
 import base64
@@ -374,6 +375,8 @@ def _plan_sections(shots: Sequence[Mapping[str, Any]]) -> list[tuple[str, list[M
     return list(sections.items())
 
 
+
+
 def _append_key_value(doc: Document, heading: str, value: Any, color: str = _COLORS[1]) -> None:
     text = _safe_text(value)
     if not text:
@@ -467,6 +470,8 @@ def render_word(plan: Mapping[str, Any], audit: Any = None,
     if intro:
         _paragraph(doc, intro, "BodyHK", _MUTED)
 
+    learning=learning_by_shot({'shots':shots})
+
     # Show two actual product/reference images on the cover.  Shooting props
     # stay in the shot text and are not presented as missing product images.
     lead_ids: list[str] = []
@@ -517,6 +522,15 @@ def render_word(plan: Mapping[str, Any], audit: Any = None,
             paragraph = doc.add_paragraph(style="Guide")
             _hyperlink(paragraph, index_label, target, _COLORS[0])
 
+    if any(learning.values()):
+        _paragraph(doc, "infoAI 知識點時間表", "Heading 1", _COLORS[1], page_break=True)
+        for index, (sid, items) in enumerate(learning.items()):
+            for pt in items:
+                p=doc.add_paragraph(style='Guide')
+                target=f"shot_{index}_"+re.sub(r"[^A-Za-z0-9_]","_",sid)
+                _hyperlink(p,f"{_format_time(pt['at'])}　鏡 {sid}　{pt['topic']}",'#'+target,_COLORS[0])
+                _paragraph(doc,pt['lesson'],'BodyHK',_MUTED)
+
     # Add each shot as a page-level unit.  A new page makes a Word document
     # readable when forwarded on a phone and keeps one shot easy to reference.
     bookmark_number = 10
@@ -534,8 +548,15 @@ def render_word(plan: Mapping[str, Any], audit: Any = None,
             heading = _paragraph(doc, f"{shot_id}   {_safe_text(shot.get('title')) or '分鏡 ' + shot_id}", "Heading 1")
             _bookmark(heading, bookmark_number, bookmark_name)
             bookmark_number += 1
+            info_items = learning[shot_id]
+            for info in info_items:
+                label = f"infoAI 知識點 {info['number']:02d}　{_format_time(info['at'])}　{info['topic']}"
+                _paragraph(doc, label, "Guide", color)
+
             shot_assets = [str(value) for value in _as_list(shot.get("assets")) if str(value) in asset_map]
             _add_asset_group(doc, shot_assets, asset_map, pictures, plan, width=136)
+            if shot.get("role_line"):
+                _paragraph(doc, shot["role_line"], "CaptionSmall", color)
             _label(doc, "旁白", color)
             _paragraph(doc, shot.get("vo"), "Voice")
             _label(doc, "畫面", color)
@@ -619,7 +640,7 @@ def render_word(plan: Mapping[str, Any], audit: Any = None,
             for asset_id, asset in entries:
                 label = _image_caption(asset, plan)
                 status=asset_action(asset,plan.get("comparison",{}))
-                _paragraph(doc, f"{label}　{status}", "BodyHK")
+                _paragraph(doc, f"{label}　{status}", "CaptionSmall", _INK)
 
     doc.core_properties.title = title
     doc.core_properties.subject = series or title

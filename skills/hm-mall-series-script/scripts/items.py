@@ -6,6 +6,7 @@ these files below ``九項成果/`` beside ``參考圖/``.
 """
 
 from __future__ import annotations
+from infoai import learning_by_shot
 from changes import voice_density
 from brief import trace_html
 from needs import asset_action
@@ -26,6 +27,10 @@ FILES = (
     "09 自動質量審核.html",
 )
 
+_INFO_CSS = r"""
+.info-badges{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 0}.info-badge{display:inline-flex;gap:6px;align-items:baseline;padding:3px 8px;border-radius:99px;background:#f5eadb;color:var(--accent);font-size:12px;font-weight:700;line-height:1.35}.info-badge time{font-variant-numeric:tabular-nums}.info-lesson{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--accent);background:#fbf5e9;color:#4f5c55;font-size:13px;line-height:1.55}.info-index{margin:15px 0;padding:12px 14px;border:1px solid #d9c8ad;border-radius:7px;background:#fbf5e9}.info-index h3{margin:0 0 7px;font-size:16px}.info-index a{display:inline-flex;gap:7px;margin:3px 12px 3px 0;text-decoration:none}.info-index a:hover{text-decoration:underline}.info-index time{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}.info-index small{color:var(--muted);margin-left:5px}
+"""
+
 _CSS = r"""
 :root{--ink:#153d38;--muted:#65736e;--line:#d9e1dc;--paper:#fffefb;--wash:#edf4f0;--accent:#8b592d}
 *{box-sizing:border-box}html{color-scheme:light;scroll-behavior:smooth}body{margin:0;background:#f7f6f1;color:#263b37;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans CJK TC","Microsoft JhengHei",sans-serif}main{width:min(1100px,100%);margin:auto;padding:22px 22px 62px}a{color:#145d50;text-underline-offset:3px}a:hover{color:var(--accent)}header{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:1px solid var(--ink);padding:10px 0 17px;margin-bottom:27px}h1,h2,h3,p{margin:0}h1,h2{font-family:"Songti TC","Noto Serif CJK TC",serif;color:var(--ink);line-height:1.3}h1{font-size:clamp(25px,4vw,38px)}h2{font-size:24px;margin:30px 0 12px}h3{font-size:16px;color:var(--ink);margin-bottom:5px}.brand{font-weight:750;letter-spacing:.08em;color:var(--ink)}.back{font-size:13px;color:var(--muted);white-space:nowrap}.meta{margin-top:9px;color:var(--muted)}.kicker{margin-bottom:9px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.08em}.card{background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:16px 18px;margin:12px 0;overflow-wrap:anywhere}.label{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.list{padding-left:1.25rem;margin:7px 0}.list li{margin:5px 0}.pair{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line)}.pair:last-child{border-bottom:1px solid var(--line)}.pair b{color:var(--ink)}.table-wrap{overflow:auto}.shot{background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:14px;margin:11px 0}.shot-head{display:flex;gap:10px;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}.shot-title{font-weight:750;color:var(--ink)}.time{font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.cell{min-width:0}.cell+.cell{border-left:1px solid var(--line);padding-left:16px}.cell p{white-space:pre-wrap;overflow-wrap:anywhere}.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.thumb{width:110px;margin:0}.thumb img{display:block;width:110px;height:92px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:4px}.thumb figcaption{font-size:11px;color:var(--muted);line-height:1.35;margin-top:3px;overflow-wrap:anywhere}.small{font-size:13px;color:var(--muted)}code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.status{padding:7px 10px;border-left:3px solid var(--accent);background:var(--wash);margin-top:8px}.ok{color:#1f6b57}.warning{color:#8b4b2c}.matrix{width:100%;border-collapse:collapse;min-width:650px;background:var(--paper)}.matrix th,.matrix td{border:1px solid var(--line);padding:8px 9px;vertical-align:top;text-align:left;overflow-wrap:anywhere}.matrix th{background:var(--wash);color:var(--ink);font-weight:700}.matrix td:first-child,.matrix th:first-child{white-space:nowrap}.asset-file{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.print-note{margin-top:28px;font-size:12px;color:var(--muted)}footer{margin-top:35px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted)}@media(max-width:680px){main{padding:14px 13px 42px}header{flex-direction:column;gap:5px;margin-bottom:18px}.grid,.two{grid-template-columns:1fr}.cell+.cell{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}.pair{grid-template-columns:1fr;gap:2px}.thumb{width:92px}.thumb img{width:92px;height:80px}}@media print{body{background:white}main{max-width:none;padding:0}.back{display:none}.card,.shot{break-inside:avoid;box-shadow:none}.shot{margin:8px 0}a{text-decoration:none}.matrix{font-size:10px}}
@@ -36,6 +41,21 @@ _CSS = r"""
 
 def _s(value: Any) -> str:
     return "" if value is None else str(value).strip()
+
+
+def _info_html(records) -> tuple[str, str]:
+    badges = []
+    lessons = []
+    for info in records:
+        if info["at"] is None:
+            continue
+        topic = info["topic"] or "知識點"
+        badges.append(f'<span class="info-badge"><time>{_esc(_clock(info["at"]))}</time><span>infoAI 知識點 {info["number"]:02d}</span><b>{_esc(topic)}</b></span>')
+        if info["lesson"]:
+            lessons.append(f'<span>{_esc(info["lesson"])}</span>')
+    badge = '<div class="info-badges" aria-label="infoAI 知識點">' + "".join(badges) + '</div>' if badges else ""
+    lesson = '<div class="info-lesson" aria-label="知識點摘要">' + '<br>'.join(lessons) + '</div>' if lessons else ""
+    return badge, lesson
 
 
 def _esc(value: Any) -> str:
@@ -139,7 +159,7 @@ def _header(plan: Mapping[str, Any], title: str, subtitle: str) -> str:
 
 
 def _page(plan: Mapping[str, Any], title: str, subtitle: str, body: str) -> str:
-    return '<!doctype html><html lang="zh-Hant-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + _esc(title) + ' · HM MALL</title><style>' + _CSS + '</style></head><body><main>' + _header(plan, title, subtitle) + body + '<footer>HM MALL　系列影片製作資料　只供內部審閱與靈畫交接</footer></main></body></html>'
+    return '<!doctype html><html lang="zh-Hant-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + _esc(title) + ' · HM MALL</title><style>' + _CSS + _INFO_CSS + '</style></head><body><main>' + _header(plan, title, subtitle) + body + '<footer>HM MALL　系列影片製作資料　只供內部審閱與靈畫交接</footer></main></body></html>'
 
 
 def _analysis(plan: Mapping[str, Any], pictures: Mapping[Any, Any]) -> str:
@@ -187,6 +207,7 @@ def _analysis(plan: Mapping[str, Any], pictures: Mapping[Any, Any]) -> str:
 
 def _shot_rows(plan: Mapping[str, Any], assets: Mapping[str, Mapping[str, Any]], pictures: Mapping[Any, Any], mode: str) -> str:
     rows = []
+    by_shot = learning_by_shot(plan)
     for index, shot in enumerate(_items(plan.get("shots")), 1):
         if not isinstance(shot, Mapping):
             continue
@@ -194,17 +215,23 @@ def _shot_rows(plan: Mapping[str, Any], assets: Mapping[str, Mapping[str, Any]],
         names = '、'.join(_asset_name(x, assets) for x in aid) or '未指定素材'
         thumbs = _thumbs(aid, assets, pictures)
         title = _s(shot.get("title")) or f"鏡頭 {shot.get('id', index)}"
+        info_badges, info_lesson = _info_html(by_shot[shot["id"]])
         head = f'<div class="shot-head"><span class="shot-title">{_esc(shot.get("id") or f"{index:02d}")}　{_esc(title)}</span><span class="time">{_clock(shot.get("start"))}–{_clock(shot.get("end"))}　{_esc(shot.get("section"))}</span></div>'
         if mode == "table":
-            rows.append(f'<article class="shot">{head}{thumbs}<div class="two"><div class="cell"><p class="label">畫面</p><p>{_esc(shot.get("visual"))}</p></div><div class="cell"><p class="label">旁白</p><p>{_esc(shot.get("vo"))}</p></div></div><p class="small" style="margin-top:10px"><b>所需素材</b>　{_esc(names)}</p></article>')
+            rows.append(f'<article class="shot" id="shot-{index}">{head}{info_badges}{info_lesson}{thumbs}<div class="two"><div class="cell"><p class="label">畫面</p><p>{_esc(shot.get("visual"))}</p></div><div class="cell"><p class="label">旁白</p><p>{_esc(shot.get("vo"))}</p></div></div><p class="small" style="margin-top:10px"><b>所需素材</b>　{_esc(names)}</p></article>')
         else:
             key = "image_prompt" if mode == "image" else "video_prompt"
-            rows.append(f'<article class="shot">{head}{thumbs}<p class="small"><b>素材</b>　{_esc(names)}</p><p style="white-space:pre-wrap;margin-top:8px">{_esc(shot.get(key))}</p></article>')
+            rows.append(f'<article class="shot" id="shot-{index}">{head}{info_badges}{info_lesson}{thumbs}<p class="small"><b>素材</b>　{_esc(names)}</p><p style="white-space:pre-wrap;margin-top:8px">{_esc(shot.get(key))}</p></article>')
     return ''.join(rows)
 
 
 def _storyboard(plan: Mapping[str, Any], assets: Mapping[str, Mapping[str, Any]], pictures: Mapping[Any, Any]) -> str:
-    body = '<section>' + _shot_rows(plan, assets, pictures, "table") + '</section>'
+    points = learning_by_shot(plan)
+    links = "".join(
+        f'<a href="#shot-{i}"><time>{_esc(_clock(point["at"]))}</time><span>鏡 {_esc(sid)}</span><b>{_esc(point["topic"])}</b></a>'
+        for i, (sid, group) in enumerate(points.items(), 1) for point in group)
+    index_html = '<section class="info-index"><h3>infoAI 知識點索引</h3>' + links + '</section>' if links else ''
+    body = index_html + '<section>' + _shot_rows(plan, assets, pictures, "table") + '</section>'
     return _page(plan, "03 逐鏡分鏡表", f'{len(_items(plan.get("shots")))} 鏡　／　{_s(plan.get("language"))}　／　計劃 200 秒', body)
 
 
@@ -271,6 +298,22 @@ def _audit(plan, audit, assets):
         per.append('<tr>'+''.join(f'<td data-label="{k}">{cell}</td>' for k,cell in zip(head,cells))+'</tr>')
     table='<div class="table-wrap"><table class="matrix"><thead><tr>'+''.join('<th>'+k+'</th>' for k in head)+'</tr></thead><tbody>'+''.join(per)+'</tbody></table></div>'
     body='<section><h2>自動檢查結果</h2><div class="card"><ul class="list">'+automatic+'</ul></div></section>'
+    from infoai import TASKS
+    scope_names={'general':'行業通識','product':'本方資料','observation':'可見觀察','comparison':'外部比較'}
+    refnames={x['url']:x['name'] for x in plan.get('sources',[])}
+    refnames[plan['comparison']['url']]=plan['comparison']['other']
+    lines=[]
+    for shot in plan['shots']:
+        for item in shot.get('info',[]):
+            scope=scope_names[item['scope']]
+            task='、'.join(TASKS[k] for k in item['tasks'])
+            label=(_clock(item['at'])+'　'+item['topic']) if 'at' in item else task
+            refs='、'.join(_link(refnames[v], v) if v in refnames else _esc(v) for v in item['sources'])
+            heading=f"鏡 {shot['id']}　{scope}　{label}"
+            lines.append('<li><b>'+_esc(heading)+'</b><br>旁白　'+_esc(item['quote'])+
+                         '<br>畫面　'+_esc(item['show'])+'<br><span class="small">依據　'+refs+'</span></li>')
+    if lines:
+        body+='<section><h2>知識與內容依據</h2><div class="card"><ol class="list fact">'+''.join(lines)+'</ol></div></section>'
     body+=trace_html(plan.get('brief_trace',[]))
     if fact:
         body+='<section><h2>事實複核記錄</h2><div class="card"><ul class="list fact">'+fact+'</ul></div></section>'
